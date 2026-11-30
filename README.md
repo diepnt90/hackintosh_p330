@@ -2,6 +2,18 @@
 
 Ngày lập: **27/11/2026**, múi giờ Việt Nam. Đây là hồ sơ trạng thái lúc tạo EFI, không phải báo cáo sau khi cài xong.
 
+## Cập nhật quan trọng — lỗi boot loop sau khi cài macOS (30/11/2026)
+
+Chủ máy xác nhận: sau khi hoàn tất cài đặt, máy bị khởi động lặp (boot loop), không vào được macOS với cấu hình ban đầu. **Phải đặt `SecureBootModel=Disabled` thì mới boot vào macOS được.**
+
+Cách khắc phục trên Lenovo P330 này:
+
+1. Sao lưu và mở `EFI/OC/config.plist` của EFI thực sự dùng để boot.
+2. Tại `Misc → Security → SecureBootModel`, đổi giá trị kiểu String từ `Default` thành `Disabled`.
+3. Lưu cấu hình, khởi động lại qua OpenCore và chọn macOS. Nếu dùng cấu hình verbose để chẩn đoán, áp dụng cùng giá trị cho bản đó trước khi sử dụng.
+
+Đây là kết quả boot thực tế do chủ máy xác nhận, không phải chỉ kiểm tra tĩnh. `SecureBootModel` là thiết lập Apple Secure Boot của OpenCore, khác với UEFI Secure Boot trong BIOS và SIP. Việc tắt làm giảm bảo vệ Apple Secure Boot; không tự ý bật lại hoặc thay đổi SIP/AMFI để xử lý lỗi này. Chưa xác nhận phiên bản/build macOS sau cài, vị trí EFI đang boot hoặc kết quả sleep/wake, USB và dual boot sau thay đổi.
+
 ## 1. Đọc mục này trước khi chẩn đoán
 
 Chủ máy yêu cầu tạo EFI mới từ thư mục EFI đang dùng, tối ưu cho Lenovo P330, và yêu cầu **viết lại cả SSDT**. Chủ máy xác nhận: **cứ cấu hình CPU như Intel Core i7-8700 bản thường**. Hệ điều hành đích được lấy là **macOS Big Sur 11.x** vì trước đó vừa tạo USB bộ cài Big Sur. Máy đang chạy khi thu thập dữ liệu là **macOS Monterey 12.7.6, build 21H1320**, bằng EFI cũ.
@@ -120,7 +132,7 @@ ACPI/Delete và ACPI/Patch đều rỗng. Không thay DSDT toàn phần. Không 
 - Audio: `PciRoot(0x0)/Pci(0x1f,0x3)` → layout-id Data `48000000` = 72. Trên hệ thống cũ, AppleALC nhận alc-layout-id=72 và chuyển layout nội bộ thành 7. **Không nhầm layout nội bộ 7 với yêu cầu phải đổi layout-id sang 7.**
 - Wi-Fi/BT: nhắm tới driver gốc Big Sur cho phần cứng Apple đang có; không thêm AirportBrcmFixup/BrcmPatchRAM chỉ vì tên chung BCM43xx.
 - Bỏ AMFIPass, IOSkywalkFamily, IO80211FamilyLegacy cùng AirPortBrcmNIC plugin inject và Kernel/Block phục vụ downgrade IOSkywalk. Bỏ RestrictEvents và các giá trị Add revcpu/revcpuname/revpatch; giữ Delete để dọn biến NVRAM cũ khi boot bản mới.
-- SIP: csr-active-config Data `00000000`. SecureBootModel=Default, DmgLoading=Signed, Vault=Optional. Không tự tắt SIP/AMFI để xử lý một lỗi chưa xác định. Bản này không dành cho OS mới đã root-patch OCLP.
+- SIP: csr-active-config Data `00000000`. SecureBootModel=Default lúc tạo EFI; **sau cài phải đổi thành Disabled để khắc phục boot loop (xem cập nhật đầu README)**. DmgLoading=Signed, Vault=Optional. Không tự tắt SIP/AMFI để xử lý một lỗi chưa xác định. Bản này không dành cho OS mới đã root-patch OCLP.
 - Boot-args thường: `debug=0x100 keepsyms=1`. Bản verbose có thêm `-v`, AppleDebug=True, Target=67. Bản thường Target=0, ApplePanic=True. DisableWatchDog=True được giữ từ nguồn.
 - HideAuxiliary=True; Reset NVRAM trong menu phụ. Reset NVRAM chưa được thực hiện.
 - XCPM: DummyPowerManagement=False, Cpuid1Data/Mask rỗng, AppleXcpmForceBoost=False, AppleXcpmExtraMsrs=False. Không có CPUFriend/DataProvider.
@@ -233,7 +245,7 @@ Có tìm các báo cáo P330/M920x và WX4100 để tham khảo, nhưng không c
 
 ## 13. Nhật ký bổ sung sau khi cài — chủ máy/AI tiếp theo ghi tiếp
 
-Chưa có kết quả sau cài tại thời điểm tạo hồ sơ. Mỗi lần thay đổi hãy ghi theo mẫu, không sửa lịch sử thành kết quả giả:
+Chưa có kết quả sau cài tại thời điểm tạo hồ sơ. Cập nhật 30/11/2026: chủ máy xác nhận boot loop sau khi cài và đã boot vào macOS thành công sau khi đổi `Misc/Security/SecureBootModel` từ `Default` sang `Disabled`. Các kiểm thử khác chưa được xác nhận. Mỗi lần thay đổi hãy ghi theo mẫu, không sửa lịch sử thành kết quả giả:
 
 ```text
 Ngày giờ:
